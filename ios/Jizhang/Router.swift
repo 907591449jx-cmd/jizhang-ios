@@ -120,7 +120,7 @@ class Router {
         guard fm.fileExists(atPath: file.path), let data = try? Data(contentsOf: file) else {
             return HTTPResp(status: 404)
         }
-        let ext = (file.pathExtension as NSString).lowercased()
+        let ext = file.pathExtension.lowercased()
         let type: String
         switch ext {
         case "html": type = "text/html; charset=utf-8"
@@ -131,7 +131,7 @@ class Router {
         default: type = "application/octet-stream"
         }
         var h = ["Content-Type": type, "Cache-Control": ext == "png" ? "public, max-age=604800" : "no-cache"]
-        if let a = FileManager.default.attributesOfItem(atPath: file.path),
+        if let a = try? FileManager.default.attributesOfItem(atPath: file.path),
            let size = a[.size] as? NSNumber, let date = a[.modificationDate] as? Date {
             h["ETag"] = "W/\"\(size.stringValue)-\(Int(date.timeIntervalSince1970))\""
         }
@@ -355,7 +355,7 @@ class Router {
         if rec["admin"] as? Bool == true { return "approved" }
         let s = rec["status"] as? String ?? "approved"
         if s == "approved" { return "approved" }
-        let created = (rec["created"] as? NSNumber)?.doubleValue ?? 0
+        let created = (rec["created"] as? NSNumber)?.int64Value ?? 0
         return nowMS() - created < 6 * 3600 * 1000 ? "trial" : "pending"
     }
 

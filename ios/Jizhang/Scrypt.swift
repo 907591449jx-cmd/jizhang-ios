@@ -31,18 +31,18 @@ enum Scrypt {
 
     private static func pbkdf2(_ pw: [UInt8], _ salt: [UInt8], _ iter: Int, _ dkLen: Int) -> [UInt8] {
         var out = [UInt8](repeating: 0, count: dkLen)
-        pw.withUnsafeBytes { pwBuf in
-            salt.withUnsafeBytes { saltBuf in
-                out.withUnsafeMutableBytes { outBuf in
+        pw.withUnsafeBufferPointer { pwBuf in
+            salt.withUnsafeBufferPointer { saltBuf in
+                out.withUnsafeMutableBufferPointer { outBuf in
                     CCKeyDerivationPBKDF(
                         CCPBKDFAlgorithm(kCCPBKDF2),
-                        pwBuf.baseAddress?.assumingMemoryBound(to: CChar.self),
+                        UnsafeRawPointer(pwBuf.baseAddress!).assumingMemoryBound(to: CChar.self),
                         pw.count,
-                        saltBuf.baseAddress?.assumingMemoryBound(to: UInt8.self),
+                        saltBuf.baseAddress!,
                         salt.count,
                         CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
                         UInt32(iter),
-                        outBuf.baseAddress?.assumingMemoryBound(to: UInt8.self),
+                        outBuf.baseAddress!,
                         dkLen
                     )
                 }

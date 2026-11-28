@@ -14,9 +14,12 @@ targets:
       - path: Jizhang
         includes:
           - "**/*.swift"
-    resources:
       - path: Jizhang/www
+        type: folder
+        buildPhase: resources
       - path: Jizhang/data
+        type: folder
+        buildPhase: resources
       - path: Jizhang/Assets.xcassets
     settings:
       configs:

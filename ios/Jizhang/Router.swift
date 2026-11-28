@@ -84,8 +84,12 @@ class Router {
             if let sid = sidFromCookie(sc) {
                 var s = sessions()
                 // 优先用请求携带的旧 sid 反查（远端刷新会话），否则从登录 body 取
-                let email: String? = (req.cookie.flatMap(sidFromCookie).flatMap { s[$0] as? String })
-                    ?? ((try? JSONSerialization.jsonObject(with: req.body)) as? [String: Any])?["email"] as? String
+                var email: String? = req.cookie.flatMap(sidFromCookie).flatMap { s[$0] as? String }
+                if email == nil,
+                   let obj = try? JSONSerialization.jsonObject(with: req.body),
+                   let dict = obj as? [String: Any] {
+                    email = dict["email"] as? String
+                }
                 if let e = email { s[sid] = e; saveSessions(s) }
             }
         }
@@ -313,7 +317,9 @@ class Router {
         let p = req.path
         var u = users()
         if p == "/api/admin/users" && req.method == "GET" {
-            let out: [[String: Any]] = u.map { k, v in
+            let out: [[String: Any]] = u.map { kv in
+                let k = kv.key
+                let v = kv.value
                 var r: [String: Any] = ["email": k]
                 if let d = v as? [String: Any] {
                     for key in ["created", "admin", "status", "note"] { if let x = d[key] { r[key] = x } }

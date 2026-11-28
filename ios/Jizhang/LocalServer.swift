@@ -93,7 +93,7 @@ class LocalServer {
                     let bodyStart = headRange.upperBound
                     if buffer.count >= bodyStart + contentLength {
                         let body = Data(buffer[bodyStart..<(bodyStart + contentLength)])
-                        let resp = self.router.route(parse(head: head, body: body))
+                        let resp = self.router.route(self.parse(head: head, body: body))
                         let payload = resp.serialized()
                         conn.send(content: payload, completion: .contentProcessed { _ in conn.cancel() })
                         return

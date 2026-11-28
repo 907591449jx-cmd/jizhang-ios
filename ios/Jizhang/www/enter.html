@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="加油账本">
+<meta name="theme-color" content="#FFC60A">
+<title>加油账本</title>
+<link rel="apple-touch-icon" href="/icon-180.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:linear-gradient(160deg,#FFD54A,#FFC107 55%,#FFB300);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.box{width:100%;max-width:340px;background:#fff;border-radius:20px;padding:28px 24px;box-shadow:0 8px 30px rgba(0,0,0,.15);text-align:center}
+.ic{width:64px;height:64px;border-radius:16px;margin:0 auto 14px;background:linear-gradient(160deg,#FFDD6B,#FFB300);display:flex;align-items:center;justify-content:center;font-size:32px;color:#3D2C00;font-weight:700}
+h1{font-size:19px;color:#3D2C00;margin-bottom:6px}
+p{font-size:13px;color:#8E8E93;line-height:1.7;margin-bottom:18px}
+input{width:100%;height:46px;padding:0 14px;background:#F7F7F9;border:1.5px solid transparent;border-radius:12px;font-size:15px;margin-bottom:12px;outline:none;text-align:center}
+input:focus{border-color:#FFC107;background:#FFFBF0}
+.btn{width:100%;height:48px;border-radius:14px;background:linear-gradient(160deg,#FFD54A,#FFB300);color:#4A3600;font-size:16px;font-weight:700;border:none;cursor:pointer}
+.err{font-size:12px;color:#C0392B;min-height:16px;margin-bottom:4px}
+.hint{font-size:11px;color:#B0B0B6;margin-top:14px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="ic">¥</div>
+  <h1>加油账本</h1>
+  <p>首次使用请输入分享码<br>（只需输入一次，之后自动记住）</p>
+  <div class="err" id="err"></div>
+  <input id="code" placeholder="输入分享码" autocapitalize="characters" autocomplete="off">
+  <button class="btn" onclick="go()">进入记账本</button>
+  <div class="hint">分享码由管理员提供，形如 BOY6374SSB</div>
+</div>
+<script>
+var SC_KEY='fuel_sharecode';
+function go(){
+  var c=(document.getElementById('code').value||'').trim().toUpperCase();
+  if(!c){document.getElementById('err').textContent='请输入分享码';return;}
+  localStorage.setItem(SC_KEY,c);
+  location.href='/?sharecode='+encodeURIComponent(c);
+}
+// 已保存过分享码则直接跳转
+var saved=localStorage.getItem(SC_KEY);
+if(saved){location.replace('/?sharecode='+encodeURIComponent(saved));}
+document.addEventListener('DOMContentLoaded',function(){
+  document.getElementById('code').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+});
+</script>
+</body>
+</html>

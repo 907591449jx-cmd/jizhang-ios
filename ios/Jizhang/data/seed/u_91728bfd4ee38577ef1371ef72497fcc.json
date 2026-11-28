@@ -1,0 +1,284 @@
+{
+  "fuel_acc_v1": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ],
+  "fuel_reg_v1": [
+    "南京",
+    "无锡",
+    "江阴",
+    "宜兴",
+    "徐州",
+    "邳州",
+    "新沂",
+    "常州",
+    "溧阳",
+    "苏州",
+    "常熟",
+    "张家港",
+    "太仓",
+    "昆山",
+    "南通",
+    "如皋",
+    "启东",
+    "海安",
+    "连云港",
+    "淮安",
+    "盐城",
+    "东台",
+    "扬州",
+    "仪征",
+    "高邮",
+    "镇江",
+    "丹阳",
+    "扬中",
+    "句容",
+    "泰州",
+    "兴化",
+    "靖江",
+    "泰兴",
+    "宿迁"
+  ],
+  "fuel_use_v1": {},
+  "fuel_city_v1": {
+    "ver": 1793401052840,
+    "groups": [
+      {
+        "id": "cmvvkoko7mr04",
+        "name": "南京",
+        "items": [
+          {
+            "id": "cmvvkoko8foh4",
+            "name": "南京"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8zf8q",
+        "name": "无锡",
+        "items": [
+          {
+            "id": "cmvvkoko8d2r7",
+            "name": "无锡"
+          },
+          {
+            "id": "cmvvkoko8plly",
+            "name": "江阴"
+          },
+          {
+            "id": "cmvvkoko8hg6v",
+            "name": "宜兴"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8k08m",
+        "name": "徐州",
+        "items": [
+          {
+            "id": "cmvvkoko84h5t",
+            "name": "徐州"
+          },
+          {
+            "id": "cmvvkoko8y1pg",
+            "name": "邳州"
+          },
+          {
+            "id": "cmvvkoko8j2nm",
+            "name": "新沂"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8s2r4",
+        "name": "常州",
+        "items": [
+          {
+            "id": "cmvvkoko82r52",
+            "name": "常州"
+          },
+          {
+            "id": "cmvvkoko8hfvm",
+            "name": "溧阳"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8m77k",
+        "name": "苏州",
+        "items": [
+          {
+            "id": "cmvvkoko87nd8",
+            "name": "苏州"
+          },
+          {
+            "id": "cmvvkoko8hy9s",
+            "name": "常熟"
+          },
+          {
+            "id": "cmvvkoko8hu0f",
+            "name": "张家港"
+          },
+          {
+            "id": "cmvvkoko8v1v9",
+            "name": "太仓"
+          },
+          {
+            "id": "cmvvkoko8uar1",
+            "name": "昆山"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8s2wc",
+        "name": "南通",
+        "items": [
+          {
+            "id": "cmvvkoko87qxw",
+            "name": "南通"
+          },
+          {
+            "id": "cmvvkoko8txod",
+            "name": "如皋"
+          },
+          {
+            "id": "cmvvkoko8mf9r",
+            "name": "启东"
+          },
+          {
+            "id": "cmvvkoko8v00b",
+            "name": "海安"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko82a76",
+        "name": "连云港",
+        "items": [
+          {
+            "id": "cmvvkoko8zcpd",
+            "name": "连云港"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8b4io",
+        "name": "淮安",
+        "items": [
+          {
+            "id": "cmvvkoko8jvh9",
+            "name": "淮安"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8t46d",
+        "name": "盐城",
+        "items": [
+          {
+            "id": "cmvvkoko8k0c2",
+            "name": "盐城"
+          },
+          {
+            "id": "cmvvkoko8xcat",
+            "name": "东台"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko878ls",
+        "name": "扬州",
+        "items": [
+          {
+            "id": "cmvvkoko8avdd",
+            "name": "扬州"
+          },
+          {
+            "id": "cmvvkoko8e58h",
+            "name": "仪征"
+          },
+          {
+            "id": "cmvvkoko8gcmz",
+            "name": "高邮"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8eggc",
+        "name": "镇江",
+        "items": [
+          {
+            "id": "cmvvkoko8vag8",
+            "name": "镇江"
+          },
+          {
+            "id": "cmvvkoko8998p",
+            "name": "丹阳"
+          },
+          {
+            "id": "cmvvkoko871un",
+            "name": "扬中"
+          },
+          {
+            "id": "cmvvkoko8hyy5",
+            "name": "句容"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8q402",
+        "name": "泰州",
+        "items": [
+          {
+            "id": "cmvvkoko8c06q",
+            "name": "泰州"
+          },
+          {
+            "id": "cmvvkoko89idk",
+            "name": "兴化"
+          },
+          {
+            "id": "cmvvkoko8dgk7",
+            "name": "靖江"
+          },
+          {
+            "id": "cmvvkoko8ykw8",
+            "name": "泰兴"
+          }
+        ]
+      },
+      {
+        "id": "cmvvkoko8pblq",
+        "name": "宿迁",
+        "items": [
+          {
+            "id": "cmvvkoko8bu24",
+            "name": "宿迁"
+          }
+        ]
+      }
+    ],
+    "pin": [],
+    "alias": {}
+  },
+  "fuel_bal_v1": {
+    "base": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0
+    },
+    "top": {},
+    "sel": null,
+    "frozen": {},
+    "inited": 1,
+    "ver": 1793510887819
+  },
+  "fuel_log_v1": []
+}

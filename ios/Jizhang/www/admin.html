@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>记账本 · 管理后台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:#F2F3F5;color:#1c1c1e;font-size:14px;padding:20px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:20px;margin-bottom:4px;color:#B57F00}
+.sub{font-size:12px;color:#999;margin-bottom:18px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+input{width:100%;height:44px;padding:0 14px;background:#F7F7F9;border:none;border-radius:10px;font-size:15px;margin-bottom:10px;outline:none}
+button{cursor:pointer;border:none;background:none;font-family:inherit}
+.btn{width:100%;height:46px;border-radius:12px;background:#FFC107;color:#4A3600;font-size:15px;font-weight:700}
+.u{padding:14px 4px;border-bottom:1px solid #F0F0F2}
+.u:last-child{border-bottom:none}
+.u-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.u .em{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.u .meta{font-size:11.5px;color:#A0A0A6;margin-bottom:10px}
+.u .note{font-size:12.5px;color:#B57F00;font-weight:600;margin:-4px 0 8px}
+.u-btns{display:flex;gap:6px;flex-wrap:wrap}
+.u button{flex:1 1 calc(50% - 3px);min-width:0;padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:600;background:#F2F3F5;color:#5A5A5F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u button.ok-b{background:#EAF7EC;color:#1E7A34}
+.u button.del{background:#FDECEA;color:#C0392B}
+pre{background:#FAFAFB;border-radius:10px;padding:12px;font-size:11px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;display:none;margin-top:10px}
+.tip{font-size:12px;color:#C0392B;text-align:center;min-height:16px}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.badge.wait{background:#FFF3D6;color:#B57F00}
+.badge.ok{background:#EAF7EC;color:#1E7A34}
+.badge.adm{background:#E8F0FE;color:#1A56CC}
+.u button.ok-b{background:#EAF7EC;color:#1E7A34}
+.r{font-size:12px;color:#999;margin-top:10px;text-align:center}
+.r a{color:#B57F00}
+.tabs{display:flex;gap:6px;margin-bottom:2px}
+.tab{flex:1;height:36px;border-radius:10px;background:#F2F3F5;color:#5A5A5F;font-size:13px;font-weight:700}
+.tab.on{background:#1C1C1E;color:#FFC107}
+.tab #pendN{display:inline-block;margin-left:4px;background:#C0392B;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;vertical-align:1px}
+.tab #pendN:empty{display:none}
+.bk{margin:8px 0 12px;border:1px solid #EFEFEF;border-radius:12px;overflow:hidden}
+.bk-hd{display:flex;align-items:center;gap:6px;padding:11px 12px;background:#FAFAFB;font-size:13px;font-weight:700;color:#5A5A5F;cursor:pointer}
+.bk-hd .bk-t{flex:0 0 auto;white-space:nowrap}
+.bk-sum{flex:1;min-width:0;text-align:right;font-size:10.5px;font-weight:400;color:#A0A0A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-body{padding:4px 12px 12px}
+.bk-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #F5F5F7;font-size:12.5px}
+.bk-row:last-of-type{border-bottom:none}
+.bk-row .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-row .sz{font-size:11px;color:#A0A0A6;white-space:nowrap}
+.bk-row button{padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;background:#F2F3F5;color:#5A5A5F}
+.bk-row button.dl{background:#EAF7EC;color:#1E7A34}
+.bk-row button.rm{background:#FDECEA;color:#C0392B}
+.bk-note{font-size:11.5px;color:#A0A0A6;line-height:1.6;padding:8px 0 2px}
+.bk-act{display:flex;gap:8px;margin:10px 0 2px}
+.bk-act button{flex:1;padding:9px 6px;border-radius:9px;font-size:12.5px;font-weight:700;background:#F2F3F5;color:#5A5A5F}
+.bk-act button.go{background:#EAF7EC;color:#1E7A34}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📒 记账本 · 管理后台</h1>
+  <div class="sub">仅管理员可访问</div>
+
+  <div class="card" id="loginCard">
+    <div class="tip" id="err"></div>
+    <input id="em" type="email" placeholder="管理员邮箱">
+    <input id="pw" type="password" placeholder="管理员密码">
+    <button class="btn" onclick="login()">登录</button>
+  </div>
+
+  <div class="card" id="deny" style="display:none;text-align:center">
+    <div style="font-size:40px;margin-bottom:8px">🔒</div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:6px">无访问权限</div>
+    <div style="font-size:12.5px;color:#A0A0A6;line-height:1.6;margin-bottom:14px">你当前登录的账号不是管理员，无法进入后台。<br>如有需要，请联系管理员为你授权。</div>
+    <a class="btn" style="display:block;text-decoration:none;line-height:46px" href="/">← 返回记账本</a>
+    <button class="btn" style="margin-top:10px;background:#F2F3F5;color:#5A5A5F" onclick="showLogin()">切换账号登录</button>
+  </div>
+
+  <div class="card" id="panel" style="display:none">
+    <b id="cnt" style="display:block;margin-bottom:8px"></b>
+    <div class="tabs">
+      <button class="tab on" id="tab-ok" onclick="setTab('ok')">已批准</button>
+      <button class="tab" id="tab-pend" onclick="setTab('pend')">未批准<span id="pendN"></span></button>
+      <button class="tab" id="tab-all" onclick="setTab('all')">全部</button>
+    </div>
+    <input id="search" type="text" placeholder="搜索备注或邮箱" style="height:38px;margin:10px 0" oninput="renderList()">
+    <div style="display:flex;gap:8px;margin-bottom:6px">
+      <button class="btn" style="height:40px;font-size:13.5px;flex:1" onclick="backupAll()">⬇ 备份全部用户</button>
+    </div>
+    <div class="bk">
+      <div class="bk-hd" onclick="toggleBk()"><span class="bk-t">🗂 自动备份（可一键部署）</span><span class="bk-sum" id="bkSum"></span><span id="bkAr">▾</span></div>
+      <div class="bk-body" id="bkBody" style="display:none"></div>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div class="r"><a href="/">← 返回记账本</a></div>
+</div>
+<script>
+function api(u,m,b){
+  return fetch(u,{method:m||'GET',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined})
+    .then(r=>r.json());
+}
+function login(){
+  api('/api/login','POST',{email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value})
+  .then(r=>{
+    if(!r.ok){document.getElementById('err').textContent='登录失败：'+(r.msg||'');return;}
+    load();
+  });
+}
+function showNoPerm(){
+  document.getElementById('loginCard').style.display='none';
+  document.getElementById('panel').style.display='none';
+  document.getElementById('deny').style.display='block';
+}
+function showLogin(){
+  document.getElementById('deny').style.display='none';
+  document.getElementById('loginCard').style.display='block';
+}
+function boot(){
+  api('/api/me').then(r=>{
+    if(r.ok && r.admin){ document.getElementById('loginCard').style.display='none'; load(); }
+    else if(r.ok && !r.admin){ showNoPerm(); }
+    // 未登录：保持登录框（默认可见），由用户手动登录
+  });
+}
+let ALL = [];
+let TAB = 'ok';   // 默认打开「已批准」
+function setTab(t){
+  TAB=t;
+  ['ok','pend','all'].forEach(k=>{
+    document.getElementById('tab-'+k).classList.toggle('on',k===t);
+  });
+  renderList();
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
+function load(){
+  api('/api/admin/users').then(r=>{
+    if(!r.ok){showNoPerm();return;}
+    document.getElementById('loginCard').style.display='none';
+    document.getElementById('panel').style.display='block';
+    ALL = r.list;
+    const pendN=ALL.filter(x=>!x.admin&&x.status!=='approved').length;
+    document.getElementById('pendN').textContent=pendN||'';
+    renderList();
+    refreshBkSum();
+  });
+}
+function renderList(){
+  const kw=(document.getElementById('search').value||'').trim().toLowerCase();
+  let list=ALL.filter(u=>{
+    if(kw && !(u.email+' '+(u.note||'')).toLowerCase().includes(kw)) return false;
+    if(TAB==='ok') return u.admin||u.status==='approved';
+    if(TAB==='pend') return !u.admin&&u.status!=='approved';
+    return true;
+  });
+  // 管理员账号永远置顶
+  list.sort((a,b)=>(b.admin?1:0)-(a.admin?1:0));
+  const tabN=list.length;
+  document.getElementById('cnt').textContent=(TAB==='ok'?'已批准 ':TAB==='pend'?'未批准 ':'全部 ')+tabN+' 个用户'+(kw?' · 匹配 '+tabN+' 个':'');
+  const el=document.getElementById('list');el.innerHTML='';
+  if(!list.length){
+    el.innerHTML='<div style="text-align:center;color:#A0A0A6;font-size:12.5px;padding:26px 0">这个分类下没有用户</div>';
+    return;
+  }
+  list.forEach(u=>{
+    const pend = u.status!=='approved';
+    const d=document.createElement('div');d.className='u';
+    d.innerHTML='<div class="u-hd"><span class="em">'+esc(u.email)+'</span>'+
+      (u.admin?'<span class="badge adm">管理员</span>':'<span class="badge '+(pend?'wait':'ok')+'">'+(pend?'待审核':'已启用')+'</span>')+'</div>'+
+      (u.note?'<div class="note">✎ '+esc(u.note)+'</div>':'')+
+      '<div class="meta">'+u.records+' 条账目 · 最近更新 '+(u.updated?new Date(u.updated).toLocaleString():'从未')+' · 注册于 '+new Date(u.created).toLocaleDateString()+'</div>'+
+      '<div class="u-btns">'+
+      (u.admin?'':
+        (pend
+        ? '<button class="ok-b" onclick="approve(\''+u.email+'\',\'approved\')">✓ 批准使用</button>'
+        : '<button onclick="approve(\''+u.email+'\',\'pending\')">停用</button>'))+
+      '<button onclick="setNote(this,\''+u.email+'\')">✎ 备注</button>'+
+      '<button onclick="backupOne(\''+u.email+'\')">⬇ 备份</button>'+
+      '<button onclick="reset(\''+u.email+'\')">重置密码</button>'+
+      (u.admin?'':'<button class="del" onclick="del(this,\''+u.email+'\')">删除</button>')+'</div>'+
+      '<pre></pre>';
+    el.appendChild(d);
+  });
+}
+function setNote(btn,email){
+  const cur=(ALL.find(x=>x.email===email)||{}).note||'';
+  const p=prompt('为 '+email+' 添加备注（如：张三·加油站老板），留空清除：',cur);
+  if(p===null)return;
+  api('/api/admin/note','POST',{email,note:p.trim()}).then(r=>{
+    if(r.ok){toast2('备注已保存 ✓');
+      const u=ALL.find(x=>x.email===email);if(u)u.note=r.note;
+      renderList();
+    } else alert(r.msg||'操作失败');
+  });
+}
+function dlBlob(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
+}
+function backupOne(email){
+  const u=ALL.find(x=>x.email===email)||{};
+  toast2('正在生成备份…');
+  fetch('/api/admin/backup?email='+encodeURIComponent(email)).then(r=>{
+    if(!r.ok){alert('备份失败');return null;}
+    const cd=r.headers.get('Content-Disposition')||'';
+    const m=cd.match(/filename\*=UTF-8''([^;]+)/);
+    const name=m?decodeURIComponent(m[1]):email+'.json';
+    return r.blob().then(b=>dlBlob(b,name));
+  });
+}
+function backupAll(){
+  if(!confirm('备份全部用户的账单数据为 zip 压缩包？'))return;
+  toast2('正在打包全部用户…');
+  fetch('/api/admin/backup-all').then(r=>{
+    if(!r.ok){alert('备份失败');return null;}
+    const cd=r.headers.get('Content-Disposition')||'';
+    const m=cd.match(/filename\*=UTF-8''([^;]+)/);
+    const name=m?decodeURIComponent(m[1]):'记账本备份.zip';
+    return r.blob().then(b=>dlBlob(b,name));
+  });
+}
+/* ---- 服务器自动备份 ---- */
+let BK=[], BKCFG={days:3,keep:5,hour:3};
+function fmtTime(ms){
+  const d=new Date(ms),p=x=>String(x).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function bkSumTxt(r){
+  const d=new Date(r.last||0),p=x=>String(x).padStart(2,'0');
+  const t=r.last?(p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())):'暂无';
+  return r.days+'天/'+r.keep+'份 · '+t;
+}
+function refreshBkSum(){
+  api('/api/admin/backups').then(r=>{
+    if(r.ok) document.getElementById('bkSum').textContent=bkSumTxt(r);
+  });
+}
+function toggleBk(){
+  const b=document.getElementById('bkBody');
+  const open=b.style.display!=='none';
+  b.style.display=open?'none':'block';
+  document.getElementById('bkAr').textContent=open?'▾':'▴';
+  if(!open) loadBackups();
+}
+function loadBackups(){
+  const body=document.getElementById('bkBody');
+  body.innerHTML='<div class="bk-note">读取中…</div>';
+  api('/api/admin/backups').then(r=>{
+    if(!r.ok){body.innerHTML='<div class="bk-note">读取失败</div>';return;}
+    BK=r.list||[]; BKCFG={days:r.days,keep:r.keep,hour:r.hour};
+    document.getElementById('bkSum').textContent=bkSumTxt(r);
+    renderBk(body);
+  });
+}
+function renderBk(body){
+  let h='<div class="bk-act"><button class="go" onclick="backupNow()">⟳ 立即备份一份到服务器</button></div>';
+  if(!BK.length){
+    body.innerHTML=h+'<div class="bk-note">还没有备份。服务每 '+BKCFG.days+' 天会在凌晨 '+BKCFG.hour+' 点自动打包一份（含全部云端数据、可直接一键部署），也可以点上面按钮立刻生成。</div>';
+    return;
+  }
+  h+=BK.map(b=>'<div class="bk-row"><span class="nm">'+esc(b.name)+'</span>'+
+    '<span class="sz">'+(b.size/1024).toFixed(0)+' KB</span>'+
+    '<button class="dl" onclick="dlBk(\''+b.name+'\')">下载</button>'+
+    '<button class="rm" onclick="delBk(\''+b.name+'\')">删除</button></div>').join('');
+  h+='<div class="bk-note">每 '+BKCFG.days+' 天自动打包一次（凌晨 '+BKCFG.hour+' 点），最多保留 '+BKCFG.keep+' 份，超出的自动删除。'+
+      '<br>每份都是<b>完整的部署包</b>：程序 + 全部云端数据都在里面，解压后跑 ./deploy.sh 就能换台机器部署，账号不用重新注册、不用重新审批。'+
+      '<br>包存在服务器磁盘上，建议偶尔下载一份到自己电脑——服务器本身出问题时，只有本地那份才靠得住。</div>';
+  body.innerHTML=h;
+}
+function backupNow(){
+  toast2('正在生成备份…');
+  api('/api/admin/backup-now','POST',{}).then(r=>{
+    if(!r.ok){alert('备份失败');return;}
+    toast2('已备份：'+(r.name||'')+' ✓');
+    refreshBkSum(); loadBackups();
+  });
+}
+function dlBk(name){ location.href='/api/admin/backups/download?name='+encodeURIComponent(name); }
+function delBk(name){
+  if(!confirm('删除这份备份？\n'+name))return;
+  api('/api/admin/backups/del','POST',{name}).then(r=>{
+    if(!r.ok){alert('删除失败');return;}
+    toast2('已删除 ✓'); refreshBkSum(); loadBackups();
+  });
+}
+function view(btn,email){
+  const pre=btn.closest('.u').querySelector('pre');
+  if(pre.style.display==='block'){pre.style.display='none';return;}
+  api('/api/admin/user?email='+encodeURIComponent(email)).then(r=>{
+    if(!r.ok){alert(r.msg);return;}
+    pre.textContent=JSON.stringify(r.data,null,2);
+    pre.style.display='block';
+  });
+}
+function approve(email,status){
+  api('/api/admin/approve','POST',{email,status}).then(r=>{
+    if(r.ok){toast2(status==='approved'?'已批准 ✓':'已停用');load();}
+    else alert(r.msg||'操作失败');
+  });
+}
+function toast2(msg){
+  const t=document.createElement('div');
+  t.textContent=msg;
+  t.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:999';
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+function reset(email){
+  const p=prompt('为 '+email+' 设置新密码（至少6位）：');
+  if(!p)return;
+  api('/api/admin/reset','POST',{email,password:p}).then(r=>alert(r.ok?'已重置 ✓':r.msg));
+}
+function del(btn,email){
+  if(!confirm('确定删除用户 '+email+' 及其全部数据？不可恢复！'))return;
+  api('/api/admin/delete','POST',{email}).then(r=>{if(r.ok)load();else alert(r.msg);});
+}
+boot();
+</script>
+</body>
+</html>

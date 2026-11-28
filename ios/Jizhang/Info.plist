@@ -37,7 +37,5 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
-	<key>MinimumOSVersion</key>
-	<string>14.0</string>
 </dict>
 </plist>

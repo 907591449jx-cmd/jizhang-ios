@@ -106,7 +106,7 @@ class Router {
         else if p == "/admin" || p == "/admin/" { p = "/admin.html" }
         if p == "/manifest.json" {
             let m: [String: Any] = [
-                "name": "发票记账本", "short_name": "发票记账本",
+                "name": "加油账本", "short_name": "加油账本",
                 "description": "记录每一笔加油支出", "start_url": "/?sharecode=HAGD7YOTNG",
                 "scope": "/", "display": "standalone", "orientation": "portrait",
                 "background_color": "#FFC60A", "theme_color": "#FFC60A",

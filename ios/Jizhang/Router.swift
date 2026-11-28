@@ -349,7 +349,7 @@ class Router {
             }
             let payload = backupPayload(e)
             let data = (try? JSONSerialization.data(withJSONObject: payload)) ?? Data("{}".utf8)
-            let name = "记账本备份_" + e.replacingOccurrences(of: "@", with: "_") + ".json"
+            let name = "加油账本备份_" + e.replacingOccurrences(of: "@", with: "_") + ".json"
             let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
             let enc = name.addingPercentEncoding(withAllowedCharacters: allowed) ?? "backup.json"
             return .data(data, type: "application/octet-stream",
@@ -367,7 +367,7 @@ class Router {
             let zip = makeZip(entries)
             let df = DateFormatter()
             df.dateFormat = "yyyyMMdd"
-            let name = "记账本备份_\(df.string(from: Date())).zip"
+            let name = "加油账本备份_\(df.string(from: Date())).zip"
             let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
             let enc = name.addingPercentEncoding(withAllowedCharacters: allowed) ?? "backup.zip"
             return .data(zip, type: "application/zip",
@@ -503,7 +503,7 @@ class Router {
         }
         let df = DateFormatter()
         df.dateFormat = "yyyyMMdd_HHmmss"
-        let name = "记账本备份_\(df.string(from: Date())).zip"
+        let name = "加油账本备份_\(df.string(from: Date())).zip"
         guard (try? makeZip(entries).write(to: backupsDir.appendingPathComponent(name))) != nil else { return nil }
         // 只留最近 5 份
         let (list, _) = backupsList()

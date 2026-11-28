@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>记账本 · 管理后台</title>
+<title>加油账本 · 管理后台</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 body{background:#F2F3F5;color:#1c1c1e;font-size:14px;padding:20px}
@@ -58,7 +58,7 @@ pre{background:#FAFAFB;border-radius:10px;padding:12px;font-size:11px;max-height
 </head>
 <body>
 <div class="wrap">
-  <h1>📒 记账本 · 管理后台</h1>
+  <h1>📒 加油账本 · 管理后台</h1>
   <div class="sub">仅管理员可访问</div>
 
   <div class="card" id="loginCard">
@@ -72,7 +72,7 @@ pre{background:#FAFAFB;border-radius:10px;padding:12px;font-size:11px;max-height
     <div style="font-size:40px;margin-bottom:8px">🔒</div>
     <div style="font-size:15px;font-weight:700;margin-bottom:6px">无访问权限</div>
     <div style="font-size:12.5px;color:#A0A0A6;line-height:1.6;margin-bottom:14px">你当前登录的账号不是管理员，无法进入后台。<br>如有需要，请联系管理员为你授权。</div>
-    <a class="btn" style="display:block;text-decoration:none;line-height:46px" href="/">← 返回记账本</a>
+    <a class="btn" style="display:block;text-decoration:none;line-height:46px" href="/">← 返回加油账本</a>
     <button class="btn" style="margin-top:10px;background:#F2F3F5;color:#5A5A5F" onclick="showLogin()">切换账号登录</button>
   </div>
 
@@ -93,7 +93,7 @@ pre{background:#FAFAFB;border-radius:10px;padding:12px;font-size:11px;max-height
     </div>
     <div id="list"></div>
   </div>
-  <div class="r"><a href="/">← 返回记账本</a></div>
+  <div class="r"><a href="/">← 返回加油账本</a></div>
 </div>
 <script>
 function api(u,m,b){
@@ -217,7 +217,7 @@ function backupAll(){
     if(!r.ok){alert('备份失败');return null;}
     const cd=r.headers.get('Content-Disposition')||'';
     const m=cd.match(/filename\*=UTF-8''([^;]+)/);
-    const name=m?decodeURIComponent(m[1]):'记账本备份.zip';
+    const name=m?decodeURIComponent(m[1]):'加油账本备份.zip';
     return r.blob().then(b=>dlBlob(b,name));
   });
 }

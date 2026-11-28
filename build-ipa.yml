@@ -38,11 +38,11 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Jizhang.app Payload/
-          zip -qry 加油账本-v1.16-unsigned.ipa Payload
+          zip -qry 加油账本-v1.17-unsigned.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: jizhang-unsigned-ipa
-          path: ios/加油账本-v1.16-unsigned.ipa
+          path: ios/加油账本-v1.17-unsigned.ipa
           if-no-files-found: error

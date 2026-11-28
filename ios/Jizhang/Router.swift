@@ -317,20 +317,19 @@ class Router {
         let p = req.path
         var u = users()
         if p == "/api/admin/users" && req.method == "GET" {
-            let out: [[String: Any]] = u.map { kv in
-                let k = kv.key
-                let v = kv.value
-                var r: [String: Any] = ["email": k]
-                if let d = v as? [String: Any] {
-                    for key in ["created", "admin", "status", "note"] { if let x = d[key] { r[key] = x } }
-                }
-                return r
-            }
-            return .json(["ok": true, "users": out])
+            // 前端读的是 list，且需要 records/open/invoiced/updated 做统计展示
+            return .json(["ok": true, "list": adminUserList(u)])
         }
         let j = jsonBody(req)
+        if p == "/api/admin/user" && req.method == "GET" {
+            guard let e = req.query["email"], !e.isEmpty else {
+                return .json(["ok": false, "msg": "缺少 email"], status: 400)
+            }
+            guard u[e] != nil else { return .json(["ok": false, "msg": "用户不存在"], status: 404) }
+            return .json(["ok": true, "data": readJSON(userData(e)) ?? [:]])
+        }
         if p == "/api/admin/approve" && req.method == "POST", let e = j["email"] as? String, var r = u[e] as? [String: Any] {
-            r["status"] = "approved"; u[e] = r; saveUsers(u); return .json(["ok": true])
+            r["status"] = j["status"] as? String ?? "approved"; u[e] = r; saveUsers(u); return .json(["ok": true])
         }
         if p == "/api/admin/reset" && req.method == "POST", let e = j["email"] as? String, var r = u[e] as? [String: Any], let pw = j["password"] as? String {
             r["pw"] = hashPW(pw); u[e] = r; saveUsers(u); return .json(["ok": true])
@@ -343,9 +342,67 @@ class Router {
         if p == "/api/admin/note" && req.method == "POST", let e = j["email"] as? String, var r = u[e] as? [String: Any] {
             r["note"] = j["note"] ?? ""; u[e] = r; saveUsers(u); return .json(["ok": true])
         }
-        if p == "/api/admin/backup" && req.method == "GET" { return .json(["ok": true, "data": readJSON(userData(email)) ?? [:]]) }
-        if p == "/api/admin/backups" && req.method == "GET" { return .json(["ok": true, "items": []]) }
-        if p == "/api/admin/backup-now" && req.method == "POST" { return .json(["ok": true]) }
+        // 单用户备份：必须返回文件流，前端用 blob 直接保存
+        if p == "/api/admin/backup" && req.method == "GET" {
+            guard let e = req.query["email"], !e.isEmpty, u[e] != nil else {
+                return .json(["ok": false, "msg": "用户不存在"], status: 404)
+            }
+            let payload = backupPayload(e)
+            let data = (try? JSONSerialization.data(withJSONObject: payload)) ?? Data("{}".utf8)
+            let name = "记账本备份_" + e.replacingOccurrences(of: "@", with: "_") + ".json"
+            let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+            let enc = name.addingPercentEncoding(withAllowedCharacters: allowed) ?? "backup.json"
+            return .data(data, type: "application/octet-stream",
+                         extra: ["Content-Disposition": "attachment; filename=\"backup.json\"; filename*=UTF-8''\(enc)"])
+        }
+        // 全部用户打包成 zip
+        if p == "/api/admin/backup-all" && req.method == "GET" {
+            var entries: [(String, Data)] = []
+            for e in u.keys {
+                let payload = backupPayload(e)
+                if let d = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) {
+                    entries.append((e.replacingOccurrences(of: "@", with: "_") + ".json", d))
+                }
+            }
+            let zip = makeZip(entries)
+            let df = DateFormatter()
+            df.dateFormat = "yyyyMMdd"
+            let name = "记账本备份_\(df.string(from: Date())).zip"
+            let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+            let enc = name.addingPercentEncoding(withAllowedCharacters: allowed) ?? "backup.zip"
+            return .data(zip, type: "application/zip",
+                         extra: ["Content-Disposition": "attachment; filename=\"backup.zip\"; filename*=UTF-8''\(enc)"])
+        }
+        // 自动备份：列表 / 立即备份 / 下载 / 删除
+        if p == "/api/admin/backups" && req.method == "GET" {
+            let (list, last) = backupsList()
+            return .json(["ok": true, "list": list, "days": 3, "keep": 5, "hour": 3, "last": last])
+        }
+        if p == "/api/admin/backup-now" && req.method == "POST" {
+            guard let name = makeBackupNow(users: u) else {
+                return .json(["ok": false, "msg": "备份失败"], status: 500)
+            }
+            return .json(["ok": true, "name": name])
+        }
+        if p == "/api/admin/backups/download" && req.method == "GET" {
+            guard let name = req.query["name"], !name.isEmpty,
+                  !name.contains("/"), !name.contains("..") else {
+                return .json(["ok": false, "msg": "文件名非法"], status: 400)
+            }
+            let f = backupsDir.appendingPathComponent(name)
+            guard let data = try? Data(contentsOf: f) else { return .json(["ok": false], status: 404) }
+            let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+            let enc = name.addingPercentEncoding(withAllowedCharacters: allowed) ?? "backup.zip"
+            return .data(data, type: "application/zip",
+                         extra: ["Content-Disposition": "attachment; filename=\"backup.zip\"; filename*=UTF-8''\(enc)"])
+        }
+        if p == "/api/admin/backups/del" && req.method == "POST", let name = j["name"] as? String {
+            guard !name.isEmpty, !name.contains("/"), !name.contains("..") else {
+                return .json(["ok": false, "msg": "文件名非法"], status: 400)
+            }
+            try? fm.removeItem(at: backupsDir.appendingPathComponent(name))
+            return .json(["ok": true])
+        }
         return .json(["ok": false], status: 404)
     }
 
@@ -361,6 +418,177 @@ class Router {
 
     private func jsonBody(_ req: HTTPReq) -> [String: Any] {
         (try? JSONSerialization.jsonObject(with: req.body)) as? [String: Any] ?? [:]
+    }
+
+    // MARK: - 管理后台辅助
+
+    private var backupsDir: URL { docs.appendingPathComponent("backups", isDirectory: true) }
+
+    /// 用户列表：补齐 records/open/invoiced/updated（前端拿这些做统计）
+    private func adminUserList(_ u: [String: Any]) -> [[String: Any]] {
+        var list: [[String: Any]] = []
+        for (k, v) in u {
+            guard let d = v as? [String: Any] else { continue }
+            if d["hidden"] as? Bool == true { continue }
+            let f = userData(k)
+            var records = 0, invoiced = 0
+            var updated: Double = 0
+            if let data = readJSON(f) {
+                if let arr = data["fuel_log_v1"] as? [[String: Any]] {
+                    records = arr.count
+                    for r in arr {
+                        let inv = r["inv"]
+                        let isInv = (inv as? Bool) == true || (inv as? Int) == 1
+                            || (inv as? String) == "1" || (inv as? String) == "true"
+                        if isInv { invoiced += 1 }
+                    }
+                }
+                if let attrs = try? fm.attributesOfItem(atPath: f.path),
+                   let m = attrs[.modificationDate] as? Date {
+                    updated = m.timeIntervalSince1970 * 1000
+                }
+            }
+            list.append([
+                "email": k, "records": records, "open": records - invoiced,
+                "invoiced": invoiced, "updated": updated,
+                "created": d["created"] ?? 0,
+                "status": d["status"] ?? "approved",
+                "note": d["note"] ?? "",
+                "admin": (d["admin"] as? Bool) ?? false
+            ])
+        }
+        list.sort { (($0["updated"] as? Double) ?? 0) > (($1["updated"] as? Double) ?? 0) }
+        return list
+    }
+
+    /// 单用户备份内容，字段与网页版一致（v5）
+    private func backupPayload(_ email: String) -> [String: Any] {
+        let d = readJSON(userData(email)) ?? [:]
+        return [
+            "v": 5,
+            "db": d["fuel_log_v1"] ?? [],
+            "acc": d["fuel_acc_v1"] ?? [],
+            "reg": d["fuel_reg_v1"] ?? [],
+            "use": d["fuel_use_v1"] ?? [:],
+            "city": d["fuel_city_v1"] ?? NSNull(),
+            "bal": d["fuel_bal_v1"] ?? NSNull()
+        ]
+    }
+
+    private func backupsList() -> ([[String: Any]], Double) {
+        try? fm.createDirectory(at: backupsDir, withIntermediateDirectories: true)
+        var out: [[String: Any]] = []
+        var last: Double = 0
+        if let items = try? fm.contentsOfDirectory(at: backupsDir, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]) {
+            for u in items where u.pathExtension == "zip" {
+                let v = try? u.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+                let size = v?.fileSize ?? 0
+                let m = (v?.contentModificationDate?.timeIntervalSince1970 ?? 0) * 1000
+                out.append(["name": u.lastPathComponent, "size": size, "time": m])
+                if m > last { last = m }
+            }
+        }
+        out.sort { (($0["time"] as? Double) ?? 0) > (($1["time"] as? Double) ?? 0) }
+        return (out, last)
+    }
+
+    /// 立即生成一份备份到本机 backups 目录，并保留最近 5 份
+    private func makeBackupNow(users u: [String: Any]) -> String? {
+        try? fm.createDirectory(at: backupsDir, withIntermediateDirectories: true)
+        var entries: [(String, Data)] = []
+        for e in u.keys {
+            if let d = try? JSONSerialization.data(withJSONObject: backupPayload(e), options: [.prettyPrinted]) {
+                entries.append((e.replacingOccurrences(of: "@", with: "_") + ".json", d))
+            }
+        }
+        let df = DateFormatter()
+        df.dateFormat = "yyyyMMdd_HHmmss"
+        let name = "记账本备份_\(df.string(from: Date())).zip"
+        guard (try? makeZip(entries).write(to: backupsDir.appendingPathComponent(name))) != nil else { return nil }
+        // 只留最近 5 份
+        let (list, _) = backupsList()
+        if list.count > 5 {
+            for b in list.dropFirst(5) {
+                if let n = b["name"] as? String { try? fm.removeItem(at: backupsDir.appendingPathComponent(n)) }
+            }
+        }
+        return name
+    }
+
+    /// 最小 ZIP（store 模式，UTF-8 文件名标志已置位）
+    private func makeZip(_ entries: [(String, Data)]) -> Data {
+        let cal = Calendar(identifier: .gregorian)
+        let now = Date()
+        let dv = UInt16(((cal.component(.year, from: now) - 1980) << 9)
+                        | (cal.component(.month, from: now) << 5)
+                        | cal.component(.day, from: now))
+        let tv = UInt16((cal.component(.hour, from: now) << 11)
+                        | (cal.component(.minute, from: now) << 5)
+                        | (cal.component(.second, from: now) / 2))
+        var tvl = tv.littleEndian, dvl = dv.littleEndian
+        let zipTime: [UInt8] = withUnsafeBytes(of: tvl) { Array($0) } + withUnsafeBytes(of: dvl) { Array($0) }
+        let flag: [UInt8] = [0x00, 0x08]
+        let out = NSMutableData()
+        var central: [(String, UInt32, UInt32, UInt32)] = []
+        for (name, content) in entries {
+            let nb = Data(name.utf8)
+            let crc = crc32(content)
+            let offset = UInt32(out.length)
+            var local = Data([0x50, 0x4b, 0x03, 0x04, 20, 0])
+            local.append(contentsOf: flag)
+            local.append(contentsOf: [0, 0])
+            local.append(contentsOf: zipTime)
+            var cr = crc.littleEndian, sz = UInt32(content.count).littleEndian
+            var nl = UInt16(nb.count).littleEndian
+            local.append(contentsOf: withUnsafeBytes(of: cr) { Array($0) })
+            local.append(contentsOf: withUnsafeBytes(of: sz) { Array($0) })
+            local.append(contentsOf: withUnsafeBytes(of: sz) { Array($0) })
+            local.append(contentsOf: withUnsafeBytes(of: nl) { Array($0) })
+            local.append(contentsOf: [0, 0])
+            local.append(nb)
+            local.append(content)
+            out.append(local)
+            central.append((name, crc, UInt32(content.count), offset))
+        }
+        let centralStart = UInt32(out.length)
+        for (name, crc, size, offset) in central {
+            let nb = Data(name.utf8)
+            var cd = Data([0x50, 0x4b, 0x01, 0x02, 20, 0, 20, 0])
+            cd.append(contentsOf: flag)
+            cd.append(contentsOf: [0, 0])
+            cd.append(contentsOf: zipTime)
+            var cr = crc.littleEndian, sz = size.littleEndian, off = offset.littleEndian
+            var nl = UInt16(nb.count).littleEndian
+            cd.append(contentsOf: withUnsafeBytes(of: cr) { Array($0) })
+            cd.append(contentsOf: withUnsafeBytes(of: sz) { Array($0) })
+            cd.append(contentsOf: withUnsafeBytes(of: sz) { Array($0) })
+            cd.append(contentsOf: withUnsafeBytes(of: nl) { Array($0) })
+            cd.append(contentsOf: [0, 0, 0, 0, 0, 0])
+            cd.append(contentsOf: withUnsafeBytes(of: UInt32(0).littleEndian) { Array($0) })
+            cd.append(contentsOf: withUnsafeBytes(of: off) { Array($0) })
+            cd.append(nb)
+            out.append(cd)
+        }
+        let centralSize = UInt32(out.length) - centralStart
+        var end = Data([0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0])
+        var cn = UInt16(central.count).littleEndian
+        var cs = centralSize.littleEndian, co = centralStart.littleEndian
+        end.append(contentsOf: withUnsafeBytes(of: cn) { Array($0) })
+        end.append(contentsOf: withUnsafeBytes(of: cn) { Array($0) })
+        end.append(contentsOf: withUnsafeBytes(of: cs) { Array($0) })
+        end.append(contentsOf: withUnsafeBytes(of: co) { Array($0) })
+        end.append(contentsOf: [0, 0])
+        out.append(end)
+        return out as Data
+    }
+
+    private func crc32(_ data: Data) -> UInt32 {
+        var crc: UInt32 = 0xFFFFFFFF
+        for b in data {
+            crc ^= UInt32(b)
+            for _ in 0..<8 { crc = (crc >> 1) ^ ((crc & 1) != 0 ? 0xEDB88320 : 0) }
+        }
+        return ~crc
     }
 
     private func readJSON(_ url: URL) -> [String: Any]? {

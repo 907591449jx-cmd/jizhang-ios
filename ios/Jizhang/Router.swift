@@ -8,6 +8,7 @@ class Router {
     private let seed: URL
     private let www: URL
     private let sessionsFile: URL
+    private let cloudSidFile: URL
     private let tmpDir: URL
 
     init() {
@@ -19,6 +20,7 @@ class Router {
         seed = seedURL
         www = wwwURL
         sessionsFile = docs.appendingPathComponent("sessions.json")
+        cloudSidFile = docs.appendingPathComponent("cloud_sids.json")
         tmpDir = docs.appendingPathComponent("tmp", isDirectory: true)
         if !fm.fileExists(atPath: docs.path) { try? fm.createDirectory(at: docs, withIntermediateDirectories: true) }
         if !fm.fileExists(atPath: tmpDir.path) { try? fm.createDirectory(at: tmpDir, withIntermediateDirectories: true) }
@@ -38,11 +40,20 @@ class Router {
         if !req.path.hasPrefix("/api/") {
             return serveStatic(req.path, headers: req.headers)
         }
+        // 退出登录：云端和本机会话都要清。只转发云端的话，本地 sessions 里那个 sid 还活着，
+        // 下次 /api/me 拿到 401 就会落到它上面，用户看起来"退不出去"（重开还是登录态）。
+        // 返回的清除指令也用本地域发，避免云端 Set-Cookie 因 Domain 不匹配被浏览器丢掉。
+        if req.path == "/api/logout" && req.method == "POST" {
+            if !remoteBase.isEmpty { _ = forward(req) }
+            return logout(req)
+        }
         if !remoteBase.isEmpty {
             if let r = forward(req) {
-                // 本地签发的 sid 远端不认识：401/403 时降级到本地，别把用户登出
+                // 只有"本地签发的会话"才降级：云端签发的 sid 过期就该让前端重新登录，
+                // 否则会静默落到本地数据上——界面正常但账目只写本机，多设备永远同步不上。
                 if r.status == 401 || r.status == 403,
-                   let sid = req.cookie.flatMap(sidFromCookie), sessions()[sid] != nil {
+                   let sid = req.cookie.flatMap(sidFromCookie), !sid.isEmpty,
+                   sessions()[sid] != nil, cloudSids()[sid] == nil {
                     return handleAPI(req)
                 }
                 return r
@@ -90,7 +101,11 @@ class Router {
                    let dict = obj as? [String: Any] {
                     email = dict["email"] as? String
                 }
-                if let e = email { s[sid] = e; saveSessions(s) }
+                if let e = email, !sid.isEmpty {
+                    s[sid] = e
+                    saveSessions(s)
+                    markCloudSid(sid)   // 记下来源：云端签发的会话过期后不降级本地
+                }
             }
         }
         if let cd = http.allHeaderFields["Content-Disposition"] as? String { h["Content-Disposition"] = cd }
@@ -172,6 +187,16 @@ class Router {
     private func sessions() -> [String: Any] { readJSON(sessionsFile) ?? [:] }
     private func saveSessions(_ s: [String: Any]) { writeJSON(sessionsFile, s) }
 
+    /// 记录哪些 sid 是云端签发的：这些会话在云端返回 401 时不能降级到本地，
+    /// 否则用户会以为还在同步，其实数据只落在本机。
+    private func cloudSids() -> [String: Any] { readJSON(cloudSidFile) ?? [:] }
+    private func markCloudSid(_ sid: String) {
+        guard !sid.isEmpty else { return }
+        var m = cloudSids()
+        m[sid] = 1
+        writeJSON(cloudSidFile, m)
+    }
+
     private func sidFromCookie(_ c: String) -> String? {
         for part in c.split(separator: ";") {
             let kv = part.split(separator: "=", maxSplits: 1)
@@ -235,16 +260,16 @@ class Router {
     }
 
     private func logout(_ req: HTTPReq) -> HTTPResp {
-        if let c = req.cookie {
-            for part in c.split(separator: ";") {
-                let kv = part.split(separator: "=", maxSplits: 1)
-                if kv.count == 2 && String(kv[0]).trimmingCharacters(in: .whitespaces) == "sid" {
-                    var s = sessions()
-                    s.removeValue(forKey: String(kv[1]).trimmingCharacters(in: .whitespaces))
-                    saveSessions(s)
-                }
-            }
+        var s = sessions()
+        var cs = cloudSids()
+        if let c = req.cookie, let sid = sidFromCookie(c), !sid.isEmpty {
+            s.removeValue(forKey: sid)
+            cs.removeValue(forKey: sid)
         }
+        s.removeValue(forKey: "")   // 转发云端清除指令时可能被写进空键，一并清掉
+        cs.removeValue(forKey: "")
+        saveSessions(s)
+        writeJSON(cloudSidFile, cs)
         return .json(["ok": true], extra: ["Set-Cookie": "sid=; Path=/; Max-Age=0"])
     }
 
@@ -304,6 +329,9 @@ class Router {
             return HTTPResp(status: 404)
         }
         let name = (readJSON(meta)?["name"] as? String) ?? "export.bin"
+        // 导出用的临时文件只服务这一次下载，取完就删，否则每导出一次就在 tmp 里留两份永不回收
+        try? fm.removeItem(at: bin)
+        try? fm.removeItem(at: meta)
         let isCsv = name.lowercased().hasSuffix(".csv")
         return .data(d, type: isCsv ? "text/csv; charset=utf-8" : "application/octet-stream",
                      extra: ["Content-Disposition": "attachment; filename=\"export\(isCsv ? ".csv" : ".json")\"",

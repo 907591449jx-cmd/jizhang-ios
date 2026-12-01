@@ -9,24 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="加油账本">
 <meta name="theme-color" content="#FFC60A">
 <title>加油账本</title>
-<link rel="apple-touch-icon" href="icon-180.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:320px) and (device-height:568px) and (-webkit-device-pixel-ratio:2)" href="splash-320x568.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2)" href="splash-375x667.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:736px) and (-webkit-device-pixel-ratio:3)" href="splash-414x736.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="splash-375x812.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="splash-414x896.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="splash-414x896.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="splash-390x844.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3)" href="splash-428x926.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="splash-393x852.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="splash-430x932.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3)" href="splash-402x874.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3)" href="splash-440x956.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2)" href="splash-768x1024.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:810px) and (device-height:1080px) and (-webkit-device-pixel-ratio:2)" href="splash-810x1080.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2)" href="splash-820x1180.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2)" href="splash-834x1194.png?sharecode=BOY6374SSB">
-<link rel="apple-touch-startup-image" media="(device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2)" href="splash-1024x1366.png?sharecode=BOY6374SSB">
+<link rel="apple-touch-icon" href="icon-180.png?sharecode=HAGD7YOTNG">
 <style>
 :root{--adgap:8px;--adinset:calc(var(--adgap) + env(safe-area-inset-bottom,0px))}
 /* 首屏加载层：HTML 一到达就立刻显示，盖住冷启动等待，避免黑屏/白屏
@@ -4061,7 +4044,7 @@ function logoutNow(){
   confirmBox('退出登录',msg,function(){
     try{ window.__clearRemember(); }catch(e){}   // 主动退出 = 不再自动登录
     try{ localStorage.removeItem('fuel_owner'); }catch(e){}
-    fetch('/api/logout',{method:'POST'}).then(function(){
+    fetch('/api/logout',{method:'POST',credentials:'same-origin'}).then(function(){
       ['fuel_log_v1','fuel_acc_v1','fuel_reg_v1','fuel_use_v1','fuel_city_v1','fuel_bal_v1','fuel_tomb_v1','fuel_acc_del','fuel_acc_ts'].forEach(function(k){localStorage.removeItem(k);});
       location.reload();
     }).catch(function(){ location.reload(); });

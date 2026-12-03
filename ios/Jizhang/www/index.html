@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png?sharecode=HAGD7YOTNG">
 <style>
 :root{--adgap:8px;--adinset:calc(var(--adgap) + env(safe-area-inset-bottom,0px))}
+body.kb-open .nav,body.kb-open .mbar,body.kb-open #pvFab{display:none!important}
 /* 首屏加载层：HTML 一到达就立刻显示，盖住冷启动等待，避免黑屏/白屏
    视觉与系统启动图完全一致：黄色渐变 + 白色发票 + “加油账本” */
 #boot{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -3658,6 +3659,23 @@ function keepAmountVisible(){
 }
 if(ADD_VV){ ADD_VV.addEventListener('resize',fitAdd); ADD_VV.addEventListener('scroll',fitAdd); }
 window.addEventListener('resize',fitAdd);
+/* 键盘弹起时隐藏悬浮底栏：iOS WKWebView 里 position:fixed;bottom:0 会跟着可视视口
+   一起上移，被顶到键盘上方挡住输入框；编辑期间本来也不需要底栏。 */
+(function(){
+  function kb(on){ document.body.classList.toggle('kb-open',!!on); }
+  function inInput(el){ return !!(el&&el.tagName==='INPUT'&&el.type!=='hidden'); }
+  document.addEventListener('focusin',function(e){ if(inInput(e.target)) kb(true); });
+  document.addEventListener('focusout',function(){
+    setTimeout(function(){ kb(inInput(document.activeElement)); },80);
+  });
+  if(ADD_VV){
+    ADD_VV.addEventListener('resize',function(){
+      // 部分输入法收起时不触发 focusout，视口恢复时兜底撤销隐藏
+      if(ADD_VV.height > window.innerHeight - 100) kb(false);
+    });
+  }
+  window.addEventListener('blur',function(){ kb(false); });
+})();
 ['f-amt','f-note'].forEach(function(id){
   var el=document.getElementById(id);
     if(el)el.addEventListener('focus',function(){ setTimeout(keepAmountVisible,280); });
